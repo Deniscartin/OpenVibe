@@ -1,3 +1,5 @@
+<img src="docs/logo.png" alt="OpenVibe logo" width="160">
+
 # OpenVibe
 
 **Make GTA VI story mode mods by describing them.** Tell Claude what you want, play for a minute to try it, and OpenVibe reads the game log so Claude can fix what went wrong, until it works.
@@ -13,6 +15,7 @@ OpenVibe is a free, open-source Windows app for the [Vodka](https://git.vodka.bu
 ## What it does
 
 - **Setup:** choose your Vodka folder. OpenVibe checks what is there, then downloads and turns on only what is missing. Downloads come from the official GitHub releases and are checked against their SHA-256 digests. Files it replaces are backed up.
+- **Remove everything:** one button takes Vodka back to how it was without mods. Nothing is deleted: your mods and settings move to a backup folder.
 - **My mods:** see every mod, its state and its last error. Turn mods on or off, or go back to the previous version.
 - **Create with Claude:** describe a mod in your own words and language. Claude looks up the real game functions, writes the mod, asks you to try it, reads the log and what you saw, and fixes it.
 - **Add and share:** add a Lua mod you downloaded from its zip, without having to find the right folder, or save one of yours as a zip for other people.

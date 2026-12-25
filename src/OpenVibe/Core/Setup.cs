@@ -144,7 +144,7 @@ public sealed class Setup(Vodka v, IPackageSource source, string? launcherConfig
             throw new InvalidOperationException("Close the Vodka launcher too: otherwise it would restore its own settings.");
 
         var temp = new List<string>();
-        var tx = new Transaction(Path.Combine(v.BackupRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss")));
+        var tx = new Transaction(Path.Combine(v.BackupRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")));
         try
         {
             Directory.CreateDirectory(v.Mods);
@@ -195,6 +195,7 @@ public sealed class Setup(Vodka v, IPackageSource source, string? launcherConfig
                 var cfg = ReadJson(LauncherConfig)!;
                 cfg["launch"]!["disableNativeMods"] = false;
                 tx.WriteText(cfg.ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), LauncherConfig);
+                tx.WriteText("OpenVibe turned on native mods in the launcher. Reset turns them off again.", LauncherMarker);
                 log.Report("Launcher: native mods turned on");
             }
             log.Report("Done.");
@@ -206,6 +207,38 @@ public sealed class Setup(Vodka v, IPackageSource source, string? launcherConfig
             throw;
         }
         finally { foreach (var t in temp) try { File.Delete(t); } catch (IOException) { } }
+    }
+
+    string LauncherMarker => Path.Combine(v.BackupRoot, "launcher-mods-were-off.txt");
+
+    /// <summary>Takes Vodka back to how it was without mods. Nothing is deleted: returns the folder that now holds everything.</summary>
+    public string Reset()
+    {
+        if (v.GameRunning) throw new InvalidOperationException("Close the game: while it is open the mod files are locked.");
+        if (!Directory.Exists(v.Mods)) throw new InvalidOperationException("There is no mods folder: Vodka is already without mods.");
+        var cfg = File.Exists(LauncherMarker) ? ReadJson(LauncherConfig) : null;
+        if (cfg?["launch"] is not JsonObject) cfg = null;
+        if (cfg is not null && v.LauncherRunning) throw new InvalidOperationException("Close the Vodka launcher too: otherwise it would restore its own settings.");
+
+        var backup = Path.Combine(v.BackupRoot, "reset-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        var to = Path.Combine(backup, "mods");
+        Directory.CreateDirectory(backup);
+        // A rename: either the whole folder moves or nothing does.
+        try { Directory.Move(v.Mods, to); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Directory.Delete(backup);
+            throw new InvalidOperationException("Another program is using the mods folder, so nothing was changed. Close File Explorer windows, editors and Claude sessions opened in it, then try again.");
+        }
+        if (cfg is null) return backup;
+        try
+        {
+            cfg["launch"]!["disableNativeMods"] = true;
+            File.WriteAllText(LauncherConfig, cfg.ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            File.Delete(LauncherMarker);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Directory.Move(to, v.Mods); Directory.Delete(backup); throw; }
+        return backup;
     }
 
     sealed class Transaction(string backup)

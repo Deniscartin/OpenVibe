@@ -116,11 +116,12 @@ public partial class MainWindow : Window
     List<Check> Inspect()
     {
         PipeCard.Visibility = _v is null ? Visibility.Collapsed : Visibility.Visible;
-        if (_v is null) { Checks.ItemsSource = null; InstallButton.IsEnabled = false; SetupSummary.Text = "Choose the folder to begin."; return []; }
+        if (_v is null) { Checks.ItemsSource = null; InstallButton.IsEnabled = RemoveButton.IsEnabled = false; SetupSummary.Text = "Choose the folder to begin."; return []; }
         var list = new Setup(_v, new GitHubSource()).Inspect();
         Checks.ItemsSource = list;
         var n = list.Count(c => c.Blocks);
         InstallButton.IsEnabled = n > 0;
+        RemoveButton.IsEnabled = Directory.Exists(_v.Mods);
         SetupSummary.Text = n == 0 ? "Everything is installed. You can use and create mods." : n == 1 ? "There is one thing to fix." : $"There are {n} things to fix.";
         PipeBox.IsChecked = new GamePipe(_v).Enabled;
         return list;
@@ -128,11 +129,22 @@ public partial class MainWindow : Window
 
     async void Install(object s, RoutedEventArgs e)
     {
-        InstallButton.IsEnabled = false; SetupLog.Clear(); SetupLog.Visibility = Visibility.Visible;
+        InstallButton.IsEnabled = RemoveButton.IsEnabled = false; SetupLog.Clear(); SetupLog.Visibility = Visibility.Visible;
         var log = new Progress<string>(t => { SetupLog.AppendText(t + "\n"); SetupLog.ScrollToEnd(); });
         try { var v = _v!; await Task.Run(() => new Setup(v, new GitHubSource()).Install(log, default)); }
         catch (Exception x) when (x is InvalidOperationException or IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException or TaskCanceledException or InvalidDataException or System.Text.Json.JsonException)
         { Warn(x is System.Net.Http.HttpRequestException ? "Cannot download from GitHub: " + x.Message : x.Message); }
+        Inspect();
+    }
+
+    void RemoveAll(object s, RoutedEventArgs e)
+    {
+        if (_run is not null) { Warn("Stop Claude first."); return; }
+        var n = new ModStore(_v!).List().Count(m => m.Kind == ModKind.Lua);
+        var text = "This takes Vodka back to how it was without mods. It removes ViceHook, Kerosene with its settings, "
+            + (n == 0 ? "" : n == 1 ? "your Lua mod " : $"your {n} Lua mods ") + "and anything else in the mods folder.\n\nNothing is deleted: everything moves to\n" + _v!.BackupRoot + "\n\nContinue?";
+        if (MessageBox.Show(this, text, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        Try(() => Warn("Done. Vodka has no mods now. To get them back, close the game and copy the \"mods\" folder from here into the Vodka folder:\n" + new Setup(_v, new GitHubSource()).Reset()));
         Inspect();
     }
 

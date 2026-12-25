@@ -8,8 +8,9 @@
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <AssemblyName>OpenVibe</AssemblyName>
     <RootNamespace>OpenVibe</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Description>Make GTA VI story mode mods by describing them to Claude</Description>
+    <ApplicationIcon>OpenVibe.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

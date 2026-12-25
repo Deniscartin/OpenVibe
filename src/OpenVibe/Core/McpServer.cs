@@ -45,7 +45,7 @@ public sealed class McpServer(Tools tools)
                 {
                     ["protocolVersion"] = p?["protocolVersion"]?.GetValue<string>() ?? "2025-06-18",
                     ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
-                    ["serverInfo"] = new JsonObject { ["name"] = "openvibe", ["version"] = "1.0.0" },
+                    ["serverInfo"] = new JsonObject { ["name"] = "openvibe", ["version"] = "1.1.0" },
                     ["instructions"] = Prompt.System
                 };
             case "ping": return new();

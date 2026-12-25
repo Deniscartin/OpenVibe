@@ -41,6 +41,7 @@
           <WrapPanel>
             <Button x:Name="InstallButton" Content="Install and set up everything" Style="{StaticResource Main}" Click="Install"/>
             <Button Content="Check again" Style="{StaticResource Btn}" Click="Recheck"/>
+            <Button x:Name="RemoveButton" Content="Remove everything…" Style="{StaticResource Btn}" Click="RemoveAll" ToolTip="Takes Vodka back to how it was without mods. A copy is kept."/>
           </WrapPanel>
           <TextBox x:Name="SetupLog" IsReadOnly="True" Height="96" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.Name="Setup details"/>
         </StackPanel>

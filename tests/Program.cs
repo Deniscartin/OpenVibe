@@ -83,6 +83,9 @@ static class T
         Is(new[] { "ViceHook.dll", "ViceLua.asi", "Kerosene.asi" }.All(f => Same(Path.Combine(v.Mods, f), Path.Combine(Real, f))), "files identical to the reference installation");
         using (var z = ZipFile.OpenRead(KeroZip)) Is(Directory.GetFiles(Path.Combine(v.Mods, "Kerosene"), "*", SearchOption.AllDirectories).Length == z.Entries.Count(e => e.Name != "" && e.FullName.StartsWith("mods/Kerosene/")), "all of Kerosene's data");
         var c = JsonNode.Parse(File.ReadAllText(Path.Combine(cfg, "launcher-config.json")))!; Is(!(bool)c["launch"]!["disableNativeMods"]! && (bool)c["launch"]!["vsync"]!, "launcher: mods turned on, the rest untouched");
+        File.WriteAllText(Path.Combine(v.Scripts, "mine.txt"), "x"); string Off() => JsonNode.Parse(File.ReadAllText(Path.Combine(cfg, "launcher-config.json")))!["launch"]!.ToJsonString();
+        var kept = s.Reset(); Is(!Directory.Exists(v.Mods) && File.Exists(Path.Combine(kept, "mods", "scripts", "mine.txt")) && Off().Contains("\"disableNativeMods\":true") && Off().Contains("\"vsync\":true") && s.Inspect().Count(x => x.Blocks) == 6, "reset, then as before the setup, copy kept");
+        await s.Install(log, default); Is(!s.Inspect().Any(x => x.State != State.Ok), "installs again after a reset");
         src.Calls = 0; File.Move(Path.Combine(v.Mods, "ViceLua.asi"), Path.Combine(v.Mods, "ViceLua.asi.disabled")); File.Move(Path.Combine(v.Mods, "Kerosene.asi"), Path.Combine(v.Mods, "Kerosene.asi.off"));
         Is(St(s, "lua") == State.Off && St(s, "menu") == State.Off, "recognises files that are off");
         await s.Install(log, default); Is(src.Calls == 0 && !s.Inspect().Any(x => x.Blocks), "turns them on without downloading");
@@ -152,6 +155,12 @@ static class T
         File.WriteAllText(Path.Combine(v.Scripts, "My_mod", "main.lua.original"), "x"); var shared = Path.Combine(_root, "My_mod_shared.zip"); var count = ModZip.Pack(Path.Combine(v.Scripts, "My_mod"), shared); Directory.Move(Path.Combine(v.Scripts, "My_mod"), Path.Combine(_root, "old"));
         Is(count == 2 && ModZip.Add(v, shared) == "My_mod" && File.ReadAllText(Path.Combine(v.Scripts, "My_mod", "lib", "a.lua")) == "return 1", "shared zip can be added again");
         var mj = JsonNode.Parse(ClaudeDesktop.McpJson(@"C:\a b\OpenVibe.exe", @"D:\G VI"))!["mcpServers"]!["openvibe"]!; Is((string)mj["command"]! == @"C:\a b\OpenVibe.exe" && (string)mj["args"]![2]! == @"D:\G VI", "MCP setup for other apps");
+
+        var rv = Fake(true); var rs = new Setup(rv, new LocalSource(), Cfg(false, rv)); var mineLua = Path.Combine(Directory.CreateDirectory(Path.Combine(rv.Scripts, "mine")).FullName, "main.lua"); File.WriteAllText(mineLua, "return 1"); File.WriteAllText(rv.LogFile, "log");
+        var blocked = false; using (new FileStream(mineLua, FileMode.Open, FileAccess.Read, FileShare.None)) try { rs.Reset(); } catch (InvalidOperationException) { blocked = true; }
+        Is(blocked && File.Exists(mineLua) && File.Exists(rv.LogFile) && Directory.GetDirectories(rv.BackupRoot).Length == 0, "reset with a file in use: nothing changed");
+        var rb = rs.Reset(); Is(!Directory.Exists(rv.Mods) && File.ReadAllText(Path.Combine(rb, "mods", "scripts", "mine", "main.lua")) == "return 1", "reset keeps a copy of the player's mods");
+        var again = false; try { rs.Reset(); } catch (InvalidOperationException) { again = true; } Is(again, "nothing to reset the second time");
 
         var pipeName = "ov-" + Guid.NewGuid().ToString("N"); var gp = new GamePipe(v, pipeName);
         File.WriteAllText(v.Ini, "[keys]\r\nreload_key=Insert\r\non = 5\r\n"); gp.SetEnabled(true);
