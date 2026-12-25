@@ -1,0 +1,180 @@
+<Window x:Class="OpenVibe.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OpenVibe" Width="1120" Height="760" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterScreen" FontSize="14">
+  <Window.Resources>
+    <Style x:Key="H1" TargetType="TextBlock"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
+    <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="Opacity" Value="0.7"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,0,0,16"/></Style>
+    <Style x:Key="Small" TargetType="TextBlock"><Setter Property="Opacity" Value="0.7"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="12.5"/></Style>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#14FFFFFF"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="14,10"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+    <Style x:Key="Btn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="14,7"/></Style>
+    <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}"><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Padding" Value="16,7"/></Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="#0CFFFFFF">
+      <DockPanel Margin="12,20">
+        <TextBlock DockPanel.Dock="Top" Text="OpenVibe" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,18"/>
+        <StackPanel DockPanel.Dock="Bottom" Margin="6,0">
+          <TextBlock x:Name="GameState" Style="{StaticResource Small}" Margin="4,0,0,8"/>
+          <Button x:Name="PlayButton" Content="Start Vodka" HorizontalAlignment="Stretch" Click="LaunchVodka"/>
+        </StackPanel>
+        <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" SelectionChanged="NavChanged">
+          <ListBoxItem Content="Setup"/><ListBoxItem Content="My mods"/><ListBoxItem Content="Create with Claude"/><ListBoxItem Content="Settings"/>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="28,22,28,20">
+      <!-- Setup -->
+      <DockPanel x:Name="PageSetup">
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Style="{StaticResource H1}" Text="Setup"/>
+          <TextBlock Style="{StaticResource Sub}" Text="Choose the Vodka folder. OpenVibe checks what is there and installs only what is missing."/>
+          <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Content="Choose folder…" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="PickFolder"/>
+            <TextBox x:Name="FolderBox" IsReadOnly="True"/>
+          </DockPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+          <TextBlock x:Name="SetupSummary" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <WrapPanel>
+            <Button x:Name="InstallButton" Content="Install and set up everything" Style="{StaticResource Main}" Click="Install"/>
+            <Button Content="Check again" Style="{StaticResource Btn}" Click="Recheck"/>
+          </WrapPanel>
+          <TextBox x:Name="SetupLog" IsReadOnly="True" Height="96" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.Name="Setup details"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <ItemsControl x:Name="Checks">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Border Style="{StaticResource Card}">
+                  <DockPanel>
+                    <TextBlock Text="{Binding Icon}" Width="28" FontSize="16" FontWeight="Bold" VerticalAlignment="Center">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#FF7B72"/><Style.Triggers>
+                        <DataTrigger Binding="{Binding State}" Value="Ok"><Setter Property="Foreground" Value="#56D364"/></DataTrigger>
+                        <DataTrigger Binding="{Binding State}" Value="Warn"><Setter Property="Foreground" Value="#E3B341"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Small}"/></StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border x:Name="PipeCard" Style="{StaticResource Card}">
+              <StackPanel>
+                <CheckBox x:Name="PipeBox" Content="Direct link to the game (optional)" Click="PipeClicked"/>
+                <TextBlock Style="{StaticResource Small}" Text="Lets Claude load new mods and run checks in the game without you pressing INS. While it is on, other programs on your PC can send commands to the game too. Takes effect the next time the game starts."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Mods -->
+      <DockPanel x:Name="PageMods" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Content="Refresh" Style="{StaticResource Btn}" Click="RefreshMods"/>
+                    <Button Content="Add from zip…" Style="{StaticResource Btn}" Click="AddZip"/>
+            <Button Content="New mod" Style="{StaticResource Main}" Margin="0" Click="NewMod"/>
+          </StackPanel>
+          <StackPanel><TextBlock Style="{StaticResource H1}" Text="My mods"/><TextBlock x:Name="ModsSummary" Style="{StaticResource Sub}" Margin="0"/></StackPanel>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="ModsList">
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Border Style="{StaticResource Card}">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Content="Previous version" Style="{StaticResource Btn}" Click="RestoreMod" Visibility="{Binding RestoreVisible}"/>
+                    <Button Content="Edit with Claude" Style="{StaticResource Btn}" Click="EditMod" Visibility="{Binding EditVisible}"/>
+                    <Button Content="Share…" Style="{StaticResource Btn}" Click="ShareMod" Visibility="{Binding EditVisible}"/>
+                            <Button Content="Folder" Style="{StaticResource Btn}" Click="OpenMod"/>
+                    <Button Content="{Binding ToggleText}" Style="{StaticResource Btn}" Margin="0" MinWidth="86" Click="ToggleMod"/>
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Mod.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Mod.Description}" Style="{StaticResource Small}"/>
+                    <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Create -->
+      <Grid x:Name="PageCreate" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="Start over" Style="{StaticResource Btn}" Margin="0" VerticalAlignment="Top" Visibility="Collapsed" Click="ResetSession"/>
+            <TextBlock x:Name="CreateTitle" Style="{StaticResource H1}" Text="Create with Claude"/>
+          </DockPanel>
+          <StackPanel x:Name="CreateForm">
+            <TextBlock Style="{StaticResource Sub}" Text="Describe the mod. Claude writes it, asks you to play to try it, reads the errors and fixes them."/>
+            <TextBlock Text="Mod name" Margin="0,0,0,4"/>
+            <ComboBox x:Name="ModName" IsEditable="True" MaxWidth="420" HorizontalAlignment="Left" Width="420" AutomationProperties.Name="Mod name"/>
+            <TextBlock Style="{StaticResource Small}" Text="Type a new name, or choose a mod to change" Margin="0,4,0,12"/>
+            <TextBlock Text="What should it do?" Margin="0,0,0,4"/>
+            <TextBox x:Name="Wish" Height="120" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="What the mod should do"/>
+            <TextBlock Text="Which Claude?" Margin="0,14,0,4"/>
+            <RadioButton x:Name="UseApi" Content="API: everything inside this app. Needs a key, pay as you go" GroupName="engine" Checked="EngineChanged"/>
+            <RadioButton x:Name="UseDesktop" Content="Claude Desktop: uses your subscription, opens Claude's Code tab" GroupName="engine" Checked="EngineChanged"/>
+            <TextBlock x:Name="EngineHint" Style="{StaticResource Small}" Margin="0,8,0,12"/>
+            <WrapPanel>
+              <Button x:Name="LinkButton" Content="Link Claude Desktop" Style="{StaticResource Btn}" Click="LinkDesktop"/>
+              <Button x:Name="StartButton" Content="Start" Style="{StaticResource Main}" Click="StartSession"/>
+            </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+        <ScrollViewer x:Name="ChatScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Margin="0,8"><StackPanel x:Name="Chat"/></ScrollViewer>
+        <Border x:Name="PlayCard" Grid.Row="2" Background="#2256D364" BorderBrush="#56D364" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,4,0,10" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="Your turn: try it in the game" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock x:Name="PlaySteps" TextWrapping="Wrap" Margin="0,6,0,6"/>
+            <TextBlock x:Name="PlayStatus" Style="{StaticResource Small}" Margin="0,0,0,8"/>
+            <TextBlock Style="{StaticResource Small}" Text="Write what you saw (if it does not work, the more detail the better), then choose:" Margin="0,0,0,4"/>
+            <TextBox x:Name="PlayNote" TextWrapping="Wrap" AcceptsReturn="True" Height="56" Margin="0,0,0,8" AutomationProperties.Name="What you saw"/>
+            <WrapPanel>
+              <Button Content="It works" Style="{StaticResource Main}" Tag="It works" Click="PlayAnswer"/>
+              <Button Content="Partly works" Style="{StaticResource Btn}" Tag="Partly works" Click="PlayAnswer"/>
+              <Button Content="Does not work" Style="{StaticResource Btn}" Tag="Does not work" Click="PlayAnswer"/>
+              <Button Content="The game crashed" Style="{StaticResource Btn}" Tag="The game crashed or closed by itself" Click="PlayAnswer"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <DockPanel x:Name="ChatInput" Grid.Row="3" Visibility="Collapsed">
+          <TextBlock x:Name="CostText" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="2,6,0,0"/>
+          <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Send" Style="{StaticResource Main}" Margin="8,0,0,0" Click="SendOrStop"/>
+          <TextBox x:Name="ChatBox" KeyDown="ChatKey" AutomationProperties.Name="Message to Claude"/>
+        </DockPanel>
+      </Grid>
+
+      <!-- Settings -->
+      <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+          <TextBlock Style="{StaticResource H1}" Text="Settings"/>
+          <TextBlock Style="{StaticResource Sub}" Text="The key, model and limit are only needed if you use the API."/>
+          <TextBlock Text="Claude API key" Margin="0,0,0,4"/>
+          <PasswordBox x:Name="KeyBox" AutomationProperties.Name="API key"/>
+          <TextBlock x:Name="KeyState" Style="{StaticResource Small}" Margin="0,4,0,8"/>
+          <WrapPanel Margin="0,0,0,18">
+            <Button Content="Save key" Style="{StaticResource Main}" Click="SaveKey"/>
+            <Button Content="Test connection" Style="{StaticResource Btn}" Click="TryKey"/>
+            <Button Content="Remove key" Style="{StaticResource Btn}" Click="ClearKey"/>
+          </WrapPanel>
+          <TextBlock Text="Model" Margin="0,0,0,4"/>
+          <ComboBox x:Name="ModelBox" SelectionChanged="ModelChanged" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="Model"/>
+          <TextBlock Text="Spending limit for each message, in US dollars" Margin="0,18,0,4"/>
+          <TextBox x:Name="LimitBox" Width="120" HorizontalAlignment="Left" LostFocus="LimitChanged" AutomationProperties.Name="Spending limit"/>
+          <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0" Text="At the limit Claude stops and asks whether to go on. The last answer may go slightly over it. The cost shown is an estimate."/>
+                  <TextBlock Text="Other AI apps and local models" Margin="0,18,0,4"/>
+                  <TextBlock Style="{StaticResource Small}" Margin="0,0,0,8" Text="Any app that can start a local MCP server can use OpenVibe's tools, for example LM Studio with a model on your PC. Copy the setup and paste it into that app's MCP settings."/>
+                  <Button Content="Copy MCP setup" Style="{StaticResource Btn}" HorizontalAlignment="Left" Click="CopyMcp"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Window>
